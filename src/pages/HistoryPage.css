@@ -1,0 +1,130 @@
+.history-page {
+  background: var(--bg-primary);
+  min-height: 100vh;
+}
+
+.history-header {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 20px;
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.history-title { font-size: 1.2rem; letter-spacing: 0.05em; flex: 1; }
+
+.history-header-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.history-content {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 0 20px 40px;
+}
+
+/* Empty state */
+.history-empty {
+  text-align: center;
+  padding: 80px 20px;
+}
+
+.empty-icon { font-size: 3rem; margin-bottom: 16px; }
+.history-empty h2 { font-size: 1.2rem; margin-bottom: 8px; }
+.history-empty p { font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 24px; }
+
+/* List */
+.history-list { display: flex; flex-direction: column; gap: 12px; }
+
+.history-card { padding: 0; overflow: hidden; }
+
+.history-card-header {
+  padding: 18px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  transition: background var(--transition-fast);
+}
+
+.history-card-header:hover { background: var(--bg-card-hover); }
+
+.history-room-name { font-size: 1rem; font-weight: 700; margin-bottom: 4px; }
+
+.history-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.mode-tag {
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  background: rgba(124, 58, 237, 0.15);
+  color: var(--accent-primary-light);
+  border-radius: var(--radius-sm);
+  letter-spacing: 0.06em;
+}
+
+.expand-arrow { font-size: 0.8rem; color: var(--text-muted); }
+
+/* Details */
+.history-details {
+  padding: 16px 20px;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.history-team {
+  padding: 14px;
+  background: var(--bg-secondary);
+  border-radius: var(--radius-md);
+}
+
+.history-team-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.history-team-color { width: 10px; height: 10px; border-radius: 50%; }
+.history-team-name { flex: 1; font-weight: 700; font-size: 0.9rem; }
+.history-team-purse { font-size: 0.78rem; color: var(--text-muted); }
+
+.history-team-players {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+
+.history-player {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  font-size: 0.82rem;
+}
+
+.history-player-role {
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: var(--accent-primary-light);
+  min-width: 32px;
+}
+
+.history-player-name { flex: 1; }
+.history-player-price { color: var(--accent-secondary-light); }
+
+.no-players-text { font-size: 0.8rem; color: var(--text-muted); }
+
+.delete-btn { align-self: flex-end; }

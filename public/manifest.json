@@ -1,0 +1,16 @@
+{
+  "name": "Virtual IPL Auction",
+  "short_name": "IPL Auction",
+  "description": "Run your own virtual IPL auction with friends for free!",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#060d1f",
+  "theme_color": "#7c3aed",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
