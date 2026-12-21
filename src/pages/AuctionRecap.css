@@ -4,7 +4,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(6, 13, 31, 0.95);
+  background: rgba(5, 13, 34, 0.95);
   backdrop-filter: blur(12px);
   z-index: 1000;
   display: flex;
