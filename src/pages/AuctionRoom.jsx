@@ -7,6 +7,7 @@ import {
   getInitials, getRoleName, getRoleBadgeClass, formatPrice,
   renderStars, getPlayerImageUrl
 } from '../data/players';
+import { IPL_TEAMS } from '../data/teamTemplates';
 import soundManager from '../utils/sounds';
 import { getPlayerIntroComment, getBidComment, getSoldComment, getUnsoldComment, getRTMComment } from '../utils/auctioneer';
 import { checkBadges, BADGES } from '../utils/achievements';
@@ -15,6 +16,26 @@ import AuctionRecap from './AuctionRecap';
 import './AuctionRoom.css';
 
 const QUICK_EMOJIS = ['🔥', '💀', '😂', '🐐', '👀', '💸', '😱', '🏏', '👑', '🤡'];
+const TIMER_RADIUS = 34;
+const TIMER_CIRCUMFERENCE = 2 * Math.PI * TIMER_RADIUS;
+
+function getTeamShort(name = '') {
+  const template = IPL_TEAMS.find((t) => t.name === name);
+  if (template) return template.short;
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 1) return words[0].slice(0, 3).toUpperCase();
+  return words.map((w) => w[0]).join('').slice(0, 3).toUpperCase();
+}
+
+function getReadableText(hex = '#000000') {
+  const clean = hex.replace('#', '');
+  if (clean.length < 6) return '#ffffff';
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance > 0.6 ? '#081430' : '#ffffff';
+}
 
 export default function AuctionRoom() {
   const navigate = useNavigate();
@@ -30,9 +51,6 @@ export default function AuctionRoom() {
   const [showChat, setShowChat] = useState(false);
   const [chatInput, setChatInput] = useState('');
   const [showBadge, setShowBadge] = useState(null);
-  const [showStats, setShowStats] = useState(false);
-  const [showShareMenu, setShowShareMenu] = useState(false);
-  const [showMemes, setShowMemes] = useState(false);
   const [showSoundMenu, setShowSoundMenu] = useState(false);
   const [soundSettings, setSoundSettings] = useState({ bids: true, timer: true, celebrations: true, ui: true });
   const [showRecap, setShowRecap] = useState(true);
@@ -138,10 +156,10 @@ export default function AuctionRoom() {
     if (game.auction.currentBid >= 500 || currentPlayer.rating >= 4) {
       soundManager.celebrationSound();
       confetti({
-        particleCount: 100,
-        spread: 70,
-        origin: { y: 0.6 },
-        colors: ['#7c3aed', '#10b981', '#06b6d4', '#ffd700'],
+        particleCount: 120,
+        spread: 75,
+        origin: { y: 0.55 },
+        colors: ['#f5b800', '#ffd451', '#1fbf6a', '#ffffff', team?.color || '#f5b800'],
       });
     }
 
@@ -213,10 +231,12 @@ export default function AuctionRoom() {
     }
     return (
       <div className="auction-room page" data-theme={game.theme}>
-        <div className="auction-complete">
-          <div className="complete-icon">🏆</div>
-          <h1 className="complete-title font-display">Auction Complete!</h1>
-          <p className="complete-subtitle">All players auctioned. Here are the final squads.</p>
+        <main className="auction-complete">
+          <div className="complete-hero">
+            <span className="complete-kicker font-display">Hammer down · Auction closed</span>
+            <h1 className="complete-title font-display">Final Squads</h1>
+            <p className="complete-subtitle">Every lot has gone under the hammer. Here is how the franchises lined up.</p>
+          </div>
 
           {/* Achievement Badges Summary */}
           <div className="badges-summary">
@@ -225,7 +245,7 @@ export default function AuctionRoom() {
               if (earned.length === 0) return null;
               return (
                 <div key={i} className="team-badges">
-                  <span className="team-badges-name" style={{ color: team.color }}>{team.name}</span>
+                  <span className="team-badges-name" style={{ '--team': team.color }}>{team.name}</span>
                   <div className="badges-row">
                     {earned.map(b => BADGES[b] && (
                       <span key={b} className="badge-pill" title={BADGES[b].desc}>
@@ -241,7 +261,7 @@ export default function AuctionRoom() {
           {/* Meme moments */}
           {memes.length > 0 && (
             <div className="meme-section">
-              <h3 className="meme-title">😂 Meme-Worthy Moments</h3>
+              <h2 className="meme-title font-display">Moments of the night</h2>
               <div className="meme-list">
                 {memes.map((m, i) => (
                   <div key={i} className="meme-card">{m}</div>
@@ -252,62 +272,54 @@ export default function AuctionRoom() {
 
           <div className="results-grid">
             {game.teams.map((team, i) => (
-              <div key={i} className="result-card card">
-                <div className="result-header" style={{ borderColor: team.color }}>
-                  <div className="result-team-color" style={{ background: team.color }} />
-                  <h3 className="result-team-name">{team.name}</h3>
+              <article key={i} className="result-card" style={{ '--team': team.color, '--team-ink': getReadableText(team.color) }}>
+                <header className="result-header">
+                  <span className="result-team-short font-display">{getTeamShort(team.name)}</span>
+                  <h3 className="result-team-name font-display">{team.name}</h3>
                   <span className="result-purse font-mono">{formatPrice(team.purse)} left</span>
-                </div>
+                </header>
                 <div className="result-stats">
-                  <span>{team.players.length} players</span>
-                  <span>{team.players.filter(p => p.country !== 'India').length} overseas</span>
-                  <span>RTM: {team.rtmCards} left</span>
+                  <span><strong className="font-mono">{team.players.length}</strong> players</span>
+                  <span><strong className="font-mono">{team.players.filter(p => p.country !== 'India').length}</strong> overseas</span>
+                  <span><strong className="font-mono">{team.rtmCards}</strong> RTM left</span>
                 </div>
-                <div className="result-players">
+                <ul className="result-players">
                   {team.players.map((player, j) => (
-                    <div key={j} className="result-player">
-                      <span className={`badge ${getRoleBadgeClass(player.role)}`} style={{ fontSize: '0.6rem' }}>
-                        {player.role}
-                      </span>
+                    <li key={j} className="result-player">
+                      <span className={`badge ${getRoleBadgeClass(player.role)}`}>{player.role}</span>
                       <span className="result-player-name">{player.name}</span>
                       <span className="result-player-price font-mono">{formatPrice(player.soldPrice)}</span>
-                    </div>
+                    </li>
                   ))}
-                  {team.players.length === 0 && <p className="no-players">No players</p>}
+                  {team.players.length === 0 && <li className="no-players">No players signed</li>}
+                </ul>
+                <div className="result-share">
+                  <button
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => shareToWhatsApp(generateShareText(team.name, team.players, team.purse))}
+                  >
+                    Share
+                  </button>
+                  <button
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => {
+                      const dataUrl = generateShareCard(team.name, team.players, team.color);
+                      downloadImage(dataUrl, `${team.name.replace(/\s+/g, '-').toLowerCase()}-squad.png`);
+                    }}
+                  >
+                    Download card
+                  </button>
                 </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Share Buttons */}
-          <div className="share-buttons">
-            {game.teams.map((team, i) => (
-              <div key={i} style={{ display: 'inline-flex', gap: '8px' }}>
-                <button
-                  className="btn btn-secondary btn-sm"
-                  onClick={() => shareToWhatsApp(generateShareText(team.name, team.players, team.purse))}
-                >
-                  📱 Share {team.name}
-                </button>
-                <button
-                  className="btn btn-secondary btn-sm"
-                  onClick={() => {
-                    const dataUrl = generateShareCard(team.name, team.players, team.color);
-                    downloadImage(dataUrl, `${team.name.replace(/\\s+/g, '-').toLowerCase()}-squad.png`);
-                  }}
-                >
-                  📸 Download
-                </button>
-              </div>
+              </article>
             ))}
           </div>
 
           <div className="complete-actions">
             <button className="btn btn-primary btn-lg" onClick={() => { game.resetGame(); navigate('/'); }}>
-              🏏 New Auction
+              Start a new auction
             </button>
           </div>
-        </div>
+        </main>
       </div>
     );
   }
@@ -315,30 +327,45 @@ export default function AuctionRoom() {
   if (!currentPlayer) {
     return (
       <div className="auction-room page">
-        <div className="auction-loading"><p>Loading auction...</p></div>
+        <div className="auction-loading"><p>Setting up the auction floor...</p></div>
       </div>
     );
   }
 
   const timerPercent = (game.auction.timerSeconds / game.room.bidTimer) * 100;
   const timerColor = timerPercent > 50 ? 'var(--accent-secondary)' : timerPercent > 25 ? 'var(--accent-orange)' : 'var(--accent-rose)';
+  const timerOffset = TIMER_CIRCUMFERENCE * (1 - Math.max(0, Math.min(100, timerPercent)) / 100);
+  const leadingTeam = game.auction.highestBidder !== null ? game.teams[game.auction.highestBidder] : null;
+  const nextIncrement = getNextBidIncrement(game.auction.currentBid);
+  const nextBid = game.auction.currentBid + nextIncrement;
+  const playerPhoto = getPlayerImageUrl(currentPlayer);
+  const isWishlisted = Object.values(game.wishlists).some(list => Array.isArray(list) && list.includes(currentPlayer.id));
+  const lotNumber = String(game.auction.currentPlayerIndex + 1).padStart(3, '0');
+  const showsBatting = currentPlayer.role === 'BAT' || currentPlayer.role === 'AR' || currentPlayer.role === 'WK';
+  const showsBowling = (currentPlayer.role === 'BOWL' || currentPlayer.role === 'AR') && currentPlayer.stats.wickets > 0;
+  const soundCategories = [
+    { key: 'bids', label: 'Bids' },
+    { key: 'timer', label: 'Timer' },
+    { key: 'celebrations', label: 'Celebrations' },
+    { key: 'ui', label: 'UI' },
+  ];
 
   return (
-    <div className={`auction-room page ${soldAnimation ? 'sold-flash' : ''} ${unsoldAnimation ? 'unsold-flash' : ''}`} data-theme={game.theme}>
+    <div className={`auction-room ${soldAnimation ? 'sold-flash' : ''} ${unsoldAnimation ? 'unsold-flash' : ''}`} data-theme={game.theme}>
 
       {/* Bidding War Overlay */}
       {biddingWarAnim && (
-        <div className="bidding-war-overlay">
-          <div className="bidding-war-text font-display">🔥 BIDDING WAR 🔥</div>
+        <div className="bidding-war-overlay" role="status">
+          <div className="bidding-war-text font-display">Bidding War</div>
         </div>
       )}
 
       {/* Achievement Toast */}
       {showBadge && (
-        <div className="badge-toast">
+        <div className="badge-toast" role="status">
           <span className="badge-toast-icon">{showBadge.icon}</span>
           <div>
-            <div className="badge-toast-title">Achievement Unlocked!</div>
+            <div className="badge-toast-title">Achievement unlocked</div>
             <div className="badge-toast-name">{showBadge.name}</div>
             <div className="badge-toast-desc">{showBadge.desc}</div>
           </div>
@@ -346,302 +373,327 @@ export default function AuctionRoom() {
       )}
 
       {/* Top Bar */}
-      <div className="auction-topbar">
+      <header className="auction-topbar">
         <div className="topbar-left">
           <button className="btn btn-secondary btn-sm" onClick={() => navigate('/lobby')}>← Exit</button>
           <div className="topbar-controls">
-            <div className="sound-dropdown-wrapper" style={{ position: 'relative' }}>
+            <div className="sound-dropdown-wrapper">
               <button
                 className={`icon-btn ${game.soundEnabled ? '' : 'muted'}`}
                 onClick={() => setShowSoundMenu(!showSoundMenu)}
-                title="Sound Settings"
+                aria-label="Sound settings"
+                aria-expanded={showSoundMenu}
               >
                 {game.soundEnabled ? '🔊' : '🔇'}
               </button>
               {showSoundMenu && (
-                <div className="sound-dropdown menu-popover" style={{ position: 'absolute', top: '40px', left: '0', zIndex: 100, background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', borderRadius: '12px', padding: '12px', minWidth: '200px', display: 'flex', flexDirection: 'column', gap: '12px', boxShadow: '0 8px 24px rgba(0,0,0,0.2)' }}>
-                  <label className="toggle-label" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer', fontWeight: 600 }}>
-                    <span>Master Sound</span>
+                <div className="sound-dropdown">
+                  <label className="toggle-label toggle-label-master">
+                    <span>Master sound</span>
                     <input type="checkbox" checked={game.soundEnabled} onChange={(e) => game.setSound(e.target.checked)} />
                   </label>
-                  <label className="toggle-label" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer', opacity: game.soundEnabled ? 1 : 0.5 }}>
-                    <span>Bids</span>
-                    <input type="checkbox" checked={soundSettings.bids} onChange={() => toggleSoundCategory('bids')} disabled={!game.soundEnabled} />
-                  </label>
-                  <label className="toggle-label" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer', opacity: game.soundEnabled ? 1 : 0.5 }}>
-                    <span>Timer</span>
-                    <input type="checkbox" checked={soundSettings.timer} onChange={() => toggleSoundCategory('timer')} disabled={!game.soundEnabled} />
-                  </label>
-                  <label className="toggle-label" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer', opacity: game.soundEnabled ? 1 : 0.5 }}>
-                    <span>Celebrations</span>
-                    <input type="checkbox" checked={soundSettings.celebrations} onChange={() => toggleSoundCategory('celebrations')} disabled={!game.soundEnabled} />
-                  </label>
-                  <label className="toggle-label" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer', opacity: game.soundEnabled ? 1 : 0.5 }}>
-                    <span>UI</span>
-                    <input type="checkbox" checked={soundSettings.ui} onChange={() => toggleSoundCategory('ui')} disabled={!game.soundEnabled} />
-                  </label>
+                  {soundCategories.map(({ key, label }) => (
+                    <label key={key} className={`toggle-label ${game.soundEnabled ? '' : 'is-disabled'}`}>
+                      <span>{label}</span>
+                      <input type="checkbox" checked={soundSettings[key]} onChange={() => toggleSoundCategory(key)} disabled={!game.soundEnabled} />
+                    </label>
+                  ))}
                 </div>
               )}
             </div>
             <button
               className="icon-btn"
               onClick={() => game.setTheme(game.theme === 'dark' ? 'light' : 'dark')}
-              title="Toggle theme"
+              aria-label="Toggle theme"
             >
               {game.theme === 'dark' ? '☀️' : '🌙'}
             </button>
           </div>
         </div>
         <div className="topbar-info">
+          <span className="topbar-live"><span className="live-dot" /> LIVE</span>
           <span className="topbar-room font-display">{game.room.name}</span>
           <span className="topbar-code font-mono">{game.room.code}</span>
-          <span className="mode-badge">{game.room.mode?.toUpperCase()}</span>
+          {game.room.mode && <span className="mode-badge">{game.room.mode}</span>}
         </div>
         <div className="topbar-right">
           {user && (
-            <img src={user.avatar} alt={user.name} className="topbar-user-avatar" referrerPolicy="no-referrer" style={{ width: 28, height: 28, borderRadius: '50%', objectFit: 'cover' }} />
+            <img src={user.avatar} alt={user.name} className="topbar-user-avatar" referrerPolicy="no-referrer" />
           )}
           <span className="topbar-progress font-mono">
-            {game.auction.currentPlayerIndex + 1} / {game.playerPool.length}
+            LOT {game.auction.currentPlayerIndex + 1}<span className="topbar-progress-total">/{game.playerPool.length}</span>
           </span>
-          <button className="icon-btn" onClick={() => setShowChat(!showChat)} title="Chat">
+          <button className="icon-btn" onClick={() => setShowChat(!showChat)} aria-label="Toggle chat">
             💬
           </button>
         </div>
-      </div>
+      </header>
 
       <div className="auction-layout">
-        {/* Left: Teams sidebar */}
-        <div className="teams-sidebar">
-          <h3 className="sidebar-title">Teams</h3>
-          {game.teams.map((team, i) => (
-            <div
-              key={i}
-              className={`sidebar-team ${game.auction.highestBidder === i ? 'highest-bidder' : ''}`}
-              onClick={() => { setViewTeamIndex(i); setShowSquad(true); }}
-            >
-              <div className="sidebar-team-color" style={{ background: team.color }} />
-              <div className="sidebar-team-info">
-                <span className="sidebar-team-name">{team.name}</span>
-                <span className="sidebar-team-purse font-mono">{formatPrice(team.purse)}</span>
-              </div>
-              <div className="sidebar-team-meta">
-                <span className="sidebar-team-count">{team.players.length}/{game.room.squadSize}</span>
-                {team.rtmCards > 0 && <span className="rtm-indicator">🃏{team.rtmCards}</span>}
-              </div>
-            </div>
-          ))}
-        </div>
+        {/* Left: Purse table */}
+        <aside className="teams-sidebar" aria-label="Franchise purses">
+          <h2 className="sidebar-title font-display">Purse Table</h2>
+          <div className="sidebar-team-list">
+            {game.teams.map((team, i) => {
+              const spent = team.players.reduce((sum, p) => sum + (p.soldPrice || 0), 0);
+              const startingPurse = team.purse + spent || 1;
+              const pursePercent = Math.max(0, Math.min(100, (team.purse / startingPurse) * 100));
+              return (
+                <button
+                  key={i}
+                  className={`sidebar-team ${game.auction.highestBidder === i ? 'highest-bidder' : ''}`}
+                  style={{ '--team': team.color, '--team-ink': getReadableText(team.color) }}
+                  onClick={() => { setViewTeamIndex(i); setShowSquad(true); }}
+                >
+                  <span className="sidebar-team-short font-display">{getTeamShort(team.name)}</span>
+                  <span className="sidebar-team-info">
+                    <span className="sidebar-team-name">{team.name}</span>
+                    <span className="sidebar-purse-bar"><span style={{ width: `${pursePercent}%` }} /></span>
+                  </span>
+                  <span className="sidebar-team-meta">
+                    <span className="sidebar-team-purse font-mono">{formatPrice(team.purse)}</span>
+                    <span className="sidebar-team-count font-mono">
+                      {team.players.length}/{game.room.squadSize}
+                      {team.rtmCards > 0 && <span className="rtm-indicator"> · RTM {team.rtmCards}</span>}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </aside>
 
-        {/* Center: Player Card & Bidding */}
-        <div className="auction-center">
-          {/* AI Commentary */}
-          <div className="commentary-bar">
-            <span className="commentary-icon">🤖</span>
+        {/* Center: Auction floor */}
+        <main className="auction-center">
+          {/* Auctioneer commentary */}
+          <div className="commentary-bar" key={commentary}>
+            <span className="commentary-icon font-display">Auctioneer</span>
             <span className="commentary-text">{commentary}</span>
           </div>
 
-          {/* Timer Bar */}
-          <div className="timer-bar">
-            <div
-              className="timer-fill"
-              style={{
-                width: `${timerPercent}%`,
-                background: timerColor,
-                transition: game.auction.timerActive ? 'width 1s linear' : 'none',
-              }}
-            />
-          </div>
-          <div className="timer-display">
-            <span className={`timer-seconds font-mono ${game.auction.timerSeconds <= 5 ? 'timer-danger' : ''}`}>
-              {game.auction.timerSeconds}s
-            </span>
-          </div>
-
-          {/* Bidding War Badge */}
-          {game.auction.isBiddingWar && (
-            <div className="bidding-war-badge">🔥 BIDDING WAR — {game.auction.bidCount} bids!</div>
-          )}
-
-          {/* Player Card */}
-          <div className={`player-card-main ${bidAnimation ? 'bid-pop' : ''}`}>
-            <button 
-              className={`wishlist-star ${Object.values(game.wishlists).some(list => Array.isArray(list) && list.includes(currentPlayer.id)) ? 'active' : ''}`}
-              onClick={() => game.toggleWishlist(0, currentPlayer.id)}
-              title="Add to Shortlist"
-            >
-              ⭐
-            </button>
-            <div className="player-avatar-large">
-              {getPlayerImageUrl(currentPlayer) ? (
-                <img src={getPlayerImageUrl(currentPlayer)} alt={currentPlayer.name} className="player-photo" />
-              ) : (
-                getInitials(currentPlayer.name)
-              )}
-            </div>
-            <h2 className="player-name-large">{currentPlayer.name}</h2>
-
-            {/* Rating Stars */}
-            <div className="player-rating">
-              <span className="stars">{renderStars(currentPlayer.rating)}</span>
-            </div>
-
-            <div className="player-meta-large">
-              <span className={`badge ${getRoleBadgeClass(currentPlayer.role)}`}>
-                {getRoleName(currentPlayer.role)}
-              </span>
-              <span>{currentPlayer.team}</span>
-              {currentPlayer.country !== 'India' && <span className="overseas-tag">🌍 {currentPlayer.country}</span>}
-            </div>
-
-            {/* Stats Toggle */}
-            <button className="stats-toggle" onClick={() => setShowStats(!showStats)}>
-              {showStats ? 'Hide Stats ▲' : 'Show Stats ▼'}
-            </button>
-
-            {showStats && (
-              <div className="player-stats-grid">
-                <div className="stat-item">
-                  <span className="stat-value font-mono">{currentPlayer.stats.matches}</span>
-                  <span className="stat-label">Matches</span>
-                </div>
-                {(currentPlayer.role === 'BAT' || currentPlayer.role === 'AR' || currentPlayer.role === 'WK') && (
-                  <>
-                    <div className="stat-item">
-                      <span className="stat-value font-mono">{currentPlayer.stats.runs}</span>
-                      <span className="stat-label">Runs</span>
-                    </div>
-                    <div className="stat-item">
-                      <span className="stat-value font-mono">{currentPlayer.stats.avg}</span>
-                      <span className="stat-label">Average</span>
-                    </div>
-                    <div className="stat-item">
-                      <span className="stat-value font-mono">{currentPlayer.stats.sr}</span>
-                      <span className="stat-label">Strike Rate</span>
-                    </div>
-                  </>
-                )}
-                {(currentPlayer.role === 'BOWL' || currentPlayer.role === 'AR') && currentPlayer.stats.wickets > 0 && (
-                  <>
-                    <div className="stat-item">
-                      <span className="stat-value font-mono">{currentPlayer.stats.wickets}</span>
-                      <span className="stat-label">Wickets</span>
-                    </div>
-                    <div className="stat-item">
-                      <span className="stat-value font-mono">{currentPlayer.stats.eco}</span>
-                      <span className="stat-label">Economy</span>
-                    </div>
-                  </>
-                )}
+          {/* Lot stage */}
+          <section className={`lot-stage ${bidAnimation ? 'bid-pop' : ''} ${game.auction.isBiddingWar ? 'is-war' : ''}`} aria-label="Current lot">
+            {soldAnimation && leadingTeam && (
+              <div className="hammer-stamp hammer-sold" role="status">
+                <span className="hammer-stamp-word font-display">SOLD</span>
+                <span className="hammer-stamp-sub font-display">{leadingTeam.name} · {formatPrice(game.auction.currentBid)}</span>
+              </div>
+            )}
+            {unsoldAnimation && (
+              <div className="hammer-stamp hammer-unsold" role="status">
+                <span className="hammer-stamp-word font-display">UNSOLD</span>
               </div>
             )}
 
-            <div className="base-price">
-              <span className="base-label">BASE PRICE</span>
-              <span className="base-value font-mono">{formatPrice(currentPlayer.basePrice)}</span>
+            <div className="lot-header">
+              <span className="lot-number font-mono">LOT {lotNumber}</span>
+              {game.auction.isBiddingWar && (
+                <span className="bidding-war-badge font-display">Bidding war · {game.auction.bidCount} bids</span>
+              )}
+              <button
+                className={`wishlist-star ${isWishlisted ? 'active' : ''}`}
+                onClick={() => game.toggleWishlist(0, currentPlayer.id)}
+                aria-label={isWishlisted ? 'Remove from shortlist' : 'Add to shortlist'}
+                aria-pressed={isWishlisted}
+              >
+                {isWishlisted ? '★' : '☆'} Shortlist
+              </button>
             </div>
 
-            <div className="current-bid-section">
-              <div className="current-bid-label">CURRENT BID</div>
-              <div className={`current-bid-value font-display ${bidAnimation ? 'bid-animate' : ''}`}>
-                {formatPrice(game.auction.currentBid)}
+            <div className="lot-player">
+              <div className="player-portrait">
+                {playerPhoto ? (
+                  <img src={playerPhoto} alt={currentPlayer.name} className="player-photo" />
+                ) : (
+                  <span className="player-initials font-display">{getInitials(currentPlayer.name)}</span>
+                )}
+                <span className="portrait-team font-display">{currentPlayer.team}</span>
               </div>
-              {game.auction.highestBidder !== null && (
-                <div className="highest-bidder-name" style={{ color: game.teams[game.auction.highestBidder]?.color }}>
-                  {game.auction.rtmActive ? '🃏 RTM: ' : '🏷️ '}
-                  {game.teams[game.auction.highestBidder]?.name}
+
+              <div className="player-details">
+                <div className="player-meta-large">
+                  <span className={`badge ${getRoleBadgeClass(currentPlayer.role)}`}>
+                    {getRoleName(currentPlayer.role)}
+                  </span>
+                  <span className={`origin-tag ${currentPlayer.country !== 'India' ? 'is-overseas' : ''}`}>
+                    {currentPlayer.country !== 'India' ? `Overseas · ${currentPlayer.country}` : 'Indian'}
+                  </span>
                 </div>
-              )}
-              {game.auction.bidHistory && game.auction.bidHistory.length > 0 && (
-                <div className="bid-history-trail font-mono">
-                  {game.auction.bidHistory.slice(-5).map((bh, idx, arr) => (
-                    <span key={idx}>
-                      <span style={{ color: bh.teamColor }}>{bh.teamName?.substring(0, 3)}</span> 
-                      ₹{formatPrice(bh.amount).replace('₹', '')}
-                      {idx < arr.length - 1 ? ' → ' : ''}
-                    </span>
-                  ))}
+                <h1 className="player-name-large font-display">{currentPlayer.name}</h1>
+                <div className="player-rating" aria-label={`Rated ${currentPlayer.rating} out of 5`}>
+                  <span className="stars" aria-hidden="true">{renderStars(currentPlayer.rating)}</span>
                 </div>
+
+                <dl className="player-stats-grid">
+                  <div className="stat-item">
+                    <dt className="stat-label">Matches</dt>
+                    <dd className="stat-value font-mono">{currentPlayer.stats.matches}</dd>
+                  </div>
+                  {showsBatting && (
+                    <>
+                      <div className="stat-item">
+                        <dt className="stat-label">Runs</dt>
+                        <dd className="stat-value font-mono">{currentPlayer.stats.runs}</dd>
+                      </div>
+                      <div className="stat-item">
+                        <dt className="stat-label">Avg</dt>
+                        <dd className="stat-value font-mono">{currentPlayer.stats.avg}</dd>
+                      </div>
+                      <div className="stat-item">
+                        <dt className="stat-label">SR</dt>
+                        <dd className="stat-value font-mono">{currentPlayer.stats.sr}</dd>
+                      </div>
+                    </>
+                  )}
+                  {showsBowling && (
+                    <>
+                      <div className="stat-item">
+                        <dt className="stat-label">Wkts</dt>
+                        <dd className="stat-value font-mono">{currentPlayer.stats.wickets}</dd>
+                      </div>
+                      <div className="stat-item">
+                        <dt className="stat-label">Econ</dt>
+                        <dd className="stat-value font-mono">{currentPlayer.stats.eco}</dd>
+                      </div>
+                    </>
+                  )}
+                </dl>
+              </div>
+            </div>
+
+            {/* Price board */}
+            <div className="price-board">
+              <div className="base-price">
+                <span className="base-label">Base price</span>
+                <span className="base-value font-mono">{formatPrice(currentPlayer.basePrice)}</span>
+              </div>
+
+              <div className="current-bid-section">
+                <span className="current-bid-label">{leadingTeam ? 'Current bid' : 'Opening at'}</span>
+                <span className={`current-bid-value font-display ${bidAnimation ? 'bid-animate' : ''}`}>
+                  {formatPrice(game.auction.currentBid)}
+                </span>
+              </div>
+
+              <div className={`timer-ring ${game.auction.timerSeconds <= 5 ? 'timer-danger' : ''}`} role="timer" aria-label={`${game.auction.timerSeconds} seconds left`}>
+                <svg viewBox="0 0 80 80" aria-hidden="true">
+                  <circle className="timer-track" cx="40" cy="40" r={TIMER_RADIUS} />
+                  <circle
+                    className="timer-fill"
+                    cx="40"
+                    cy="40"
+                    r={TIMER_RADIUS}
+                    style={{
+                      stroke: timerColor,
+                      strokeDasharray: TIMER_CIRCUMFERENCE,
+                      strokeDashoffset: timerOffset,
+                      transition: game.auction.timerActive ? 'stroke-dashoffset 1s linear, stroke 0.3s' : 'none',
+                    }}
+                  />
+                </svg>
+                <span className="timer-seconds font-mono">{game.auction.timerSeconds}</span>
+              </div>
+            </div>
+
+            {/* Leading bidder banner */}
+            <div
+              className={`bidder-banner ${leadingTeam ? 'has-bidder' : ''}`}
+              style={leadingTeam ? { '--team': leadingTeam.color, '--team-ink': getReadableText(leadingTeam.color) } : undefined}
+            >
+              {leadingTeam ? (
+                <>
+                  <span className="bidder-banner-label">{game.auction.rtmActive ? 'RTM claimed by' : 'Paddle up'}</span>
+                  <span className="highest-bidder-name font-display">{leadingTeam.name}</span>
+                </>
+              ) : (
+                <span className="bidder-banner-label">Awaiting opening bid</span>
               )}
             </div>
-          </div>
 
-          {/* Bid Buttons */}
-          <div className="bid-buttons">
+            {game.auction.bidHistory && game.auction.bidHistory.length > 0 && (
+              <ol className="bid-history-trail" aria-label="Recent bids">
+                {game.auction.bidHistory.slice(-5).map((bh, idx) => (
+                  <li key={idx} className="bid-trail-item" style={{ '--team': bh.teamColor }}>
+                    <span className="bid-trail-team font-display">{getTeamShort(bh.teamName)}</span>
+                    <span className="bid-trail-amount font-mono">{formatPrice(bh.amount)}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+
+          {/* Paddles */}
+          <section className="bid-buttons" aria-label="Raise paddle">
             {game.teams.map((team, i) => {
-              const increment = getNextBidIncrement(game.auction.currentBid);
-              const newBid = game.auction.currentBid + increment;
-              const canAfford = newBid <= team.purse;
+              const canAfford = nextBid <= team.purse;
               const squadFull = team.players.length >= game.room.squadSize;
               const disabled = !canAfford || squadFull || game.auction.rtmActive;
+              const isLeading = game.auction.highestBidder === i;
+              const canRTM = team.rtmCards > 0 && game.auction.highestBidder !== null && game.auction.highestBidder !== i && !game.auction.rtmActive;
 
               return (
                 <div key={i} className="bid-team-wrapper">
                   <button
-                    className="bid-team-btn"
-                    style={{
-                      '--team-color': team.color,
-                      borderColor: disabled ? 'var(--border-subtle)' : team.color,
-                      opacity: disabled ? 0.4 : 1,
-                    }}
+                    className={`bid-team-btn ${isLeading ? 'is-leading' : ''}`}
+                    style={{ '--team-color': team.color, '--team-ink': getReadableText(team.color) }}
                     disabled={disabled}
                     onClick={() => handleBid(i)}
+                    aria-label={`${team.name} bids ${formatPrice(nextBid)}`}
                   >
+                    <span className="paddle-short font-display">{getTeamShort(team.name)}</span>
                     <span className="bid-team-name">{team.name}</span>
-                    <span className="bid-amount font-mono">+{formatPrice(increment)}</span>
+                    <span className="bid-amount font-mono">
+                      {squadFull ? 'Squad full' : !canAfford ? 'Purse short' : `Bid ${formatPrice(nextBid)}`}
+                    </span>
                   </button>
-                  {/* RTM Button */}
-                  {team.rtmCards > 0 && game.auction.highestBidder !== null && game.auction.highestBidder !== i && !game.auction.rtmActive && (
-                    <button
-                      className="rtm-btn"
-                      onClick={() => handleRTM(i)}
-                      title="Right to Match"
-                    >
-                      🃏 RTM
+                  {canRTM && (
+                    <button className="rtm-btn" onClick={() => handleRTM(i)} aria-label={`${team.name} uses Right to Match`}>
+                      Use RTM
                     </button>
                   )}
                 </div>
               );
             })}
-          </div>
+          </section>
 
-          {/* Admin Controls */}
-          <div className="admin-controls" style={{ position: 'relative' }}>
-            {game.auction.highestBidder !== null ? (
-              <button className="btn btn-emerald btn-lg" onClick={handleSold}>
-                ✅ SOLD to {game.teams[game.auction.highestBidder]?.name}
+          {/* Hammer controls */}
+          <div className="admin-controls">
+            {leadingTeam ? (
+              <button className="btn btn-emerald btn-lg hammer-btn" onClick={handleSold} disabled={soldAnimation}>
+                Hammer · Sold to {getTeamShort(leadingTeam.name)}
               </button>
             ) : (
-              <button className="btn btn-rose btn-lg" onClick={handleUnsold}>
-                ❌ UNSOLD
+              <button className="btn btn-rose btn-lg hammer-btn" onClick={handleUnsold} disabled={unsoldAnimation}>
+                Mark Unsold
               </button>
             )}
             {game.actionHistory && game.actionHistory.length > 0 && (
-              <button 
-                className="btn btn-secondary btn-sm" 
-                onClick={() => game.undoLastAction()}
-                style={{ position: 'absolute', right: '-80px', top: '50%', transform: 'translateY(-50%)' }}
-              >
+              <button className="btn btn-secondary btn-sm undo-btn" onClick={() => game.undoLastAction()}>
                 ↩ Undo
               </button>
             )}
+            <span className="increment-note">Next increment {formatPrice(nextIncrement)}</span>
           </div>
-        </div>
+        </main>
 
         {/* Right: Activity Log + Chat */}
-        <div className="activity-sidebar">
-          <div className="sidebar-tabs">
+        <aside className={`activity-sidebar ${showChat ? 'chat-open' : ''}`} aria-label="Auction activity">
+          <div className="sidebar-tabs" role="tablist">
             <button
+              role="tab"
+              aria-selected={!showChat}
               className={`sidebar-tab ${!showChat ? 'active' : ''}`}
               onClick={() => setShowChat(false)}
             >
-              📋 Log
+              Results
             </button>
             <button
+              role="tab"
+              aria-selected={showChat}
               className={`sidebar-tab ${showChat ? 'active' : ''}`}
               onClick={() => setShowChat(true)}
             >
-              💬 Chat
+              Chat
             </button>
           </div>
 
@@ -651,12 +703,16 @@ export default function AuctionRoom() {
                 const player = game.playerPool.find(p => p.id === entry.playerId);
                 const team = game.teams[entry.teamIndex];
                 return (
-                  <div key={i} className="activity-item sold">
-                    <span className="activity-status">SOLD</span>
+                  <div key={i} className="activity-item sold" style={{ '--team': team?.color }}>
+                    <div className="activity-row">
+                      <span className="activity-status">SOLD</span>
+                      <span className="activity-price font-mono">{formatPrice(entry.soldPrice)}</span>
+                    </div>
                     <span className="activity-player">{player?.name}</span>
-                    <span className="activity-team" style={{ color: team?.color }}>{team?.name}</span>
-                    <span className="activity-price font-mono">{formatPrice(entry.soldPrice)}</span>
-                    {entry.bidRounds >= 5 && <span className="war-tag">🔥 {entry.bidRounds} bids</span>}
+                    <div className="activity-row">
+                      <span className="activity-team">{team?.name}</span>
+                      {entry.bidRounds >= 5 && <span className="war-tag">{entry.bidRounds} bids</span>}
+                    </div>
                   </div>
                 );
               })}
@@ -670,7 +726,7 @@ export default function AuctionRoom() {
                 );
               })}
               {game.auction.soldPlayers.length === 0 && game.auction.unsoldPlayers.length === 0 && (
-                <p className="activity-empty">No activity yet. Start bidding!</p>
+                <p className="activity-empty">No lots closed yet. Raise a paddle to open the bidding.</p>
               )}
             </div>
           ) : (
@@ -687,7 +743,7 @@ export default function AuctionRoom() {
               </div>
               <div className="quick-emojis">
                 {QUICK_EMOJIS.map(e => (
-                  <button key={e} className="emoji-btn" onClick={() => handleSendChat(e, true)}>
+                  <button key={e} className="emoji-btn" onClick={() => handleSendChat(e, true)} aria-label={`Send ${e}`}>
                     {e}
                   </button>
                 ))}
@@ -696,9 +752,13 @@ export default function AuctionRoom() {
                 <input
                   className="input-field chat-input"
                   placeholder="Trash talk..."
+                  aria-label="Chat message"
                   value={chatInput}
                   onChange={(e) => setChatInput(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && handleSendChat(chatInput)}
+                  onKeyDown={(e) => {
+                    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+                    if (e.key === 'Enter') handleSendChat(chatInput);
+                  }}
                 />
                 <button className="btn btn-primary btn-sm" onClick={() => handleSendChat(chatInput)}>
                   Send
@@ -706,15 +766,22 @@ export default function AuctionRoom() {
               </div>
             </div>
           )}
-        </div>
+        </aside>
       </div>
 
       {/* Squad Overlay */}
       {showSquad && (
         <div className="modal-overlay" onClick={() => setShowSquad(false)}>
-          <div className="modal squad-modal" onClick={(e) => e.stopPropagation()}>
-            <h2 className="modal-title" style={{ color: game.teams[viewTeamIndex]?.color }}>
-              {game.teams[viewTeamIndex]?.name} Squad
+          <div
+            className="modal squad-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="squad-modal-title"
+            onClick={(e) => e.stopPropagation()}
+            style={{ '--team': game.teams[viewTeamIndex]?.color }}
+          >
+            <h2 id="squad-modal-title" className="modal-title squad-modal-title">
+              {game.teams[viewTeamIndex]?.name}
             </h2>
             <div className="squad-stats">
               <div className="squad-stat">
@@ -726,8 +793,8 @@ export default function AuctionRoom() {
                 <span className="squad-stat-label">Players</span>
               </div>
               <div className="squad-stat">
-                <span className="squad-stat-value font-mono">🃏 {game.teams[viewTeamIndex]?.rtmCards}</span>
-                <span className="squad-stat-label">RTM Cards</span>
+                <span className="squad-stat-value font-mono">{game.teams[viewTeamIndex]?.rtmCards}</span>
+                <span className="squad-stat-label">RTM cards</span>
               </div>
             </div>
             <div className="squad-players">
@@ -735,7 +802,7 @@ export default function AuctionRoom() {
                 <div key={j} className="squad-player">
                   <div className="squad-player-avatar">
                     {getPlayerImageUrl(player) ? (
-                      <img src={getPlayerImageUrl(player)} alt={player.name} className="squad-photo" />
+                      <img src={getPlayerImageUrl(player)} alt="" className="squad-photo" />
                     ) : (
                       getInitials(player.name)
                     )}
@@ -748,10 +815,10 @@ export default function AuctionRoom() {
                 </div>
               ))}
               {game.teams[viewTeamIndex]?.players.length === 0 && (
-                <p className="activity-empty">No players yet</p>
+                <p className="activity-empty">No players signed yet</p>
               )}
             </div>
-            <button className="btn btn-secondary" onClick={() => setShowSquad(false)} style={{ marginTop: '16px', width: '100%' }}>
+            <button className="btn btn-secondary squad-close" onClick={() => setShowSquad(false)}>
               Close
             </button>
           </div>

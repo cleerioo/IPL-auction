@@ -135,7 +135,7 @@
 
 .mode-option.active {
   border-color: var(--accent-primary);
-  background: rgba(124, 58, 237, 0.1);
+  background: rgba(245, 184, 0, 0.1);
   color: var(--accent-primary-light);
 }
 
@@ -175,8 +175,8 @@
   align-items: center;
   gap: 8px;
   padding: 6px 14px;
-  background: rgba(124, 58, 237, 0.1);
-  border: 1px solid rgba(124, 58, 237, 0.2);
+  background: rgba(245, 184, 0, 0.1);
+  border: 1px solid rgba(245, 184, 0, 0.2);
   border-radius: var(--radius-md);
 }
 
@@ -224,7 +224,7 @@
 
 .mode-card.active {
   border-color: var(--accent-primary);
-  background: rgba(124, 58, 237, 0.1);
+  background: rgba(245, 184, 0, 0.1);
   box-shadow: var(--glow-violet);
 }
 
@@ -252,7 +252,7 @@
 .admin-badge {
   font-size: 0.62rem; font-weight: 700; letter-spacing: 0.08em;
   color: var(--accent-primary-light);
-  background: rgba(124, 58, 237, 0.15);
+  background: rgba(245, 184, 0, 0.15);
   padding: 3px 8px;
   border-radius: var(--radius-full);
 }
